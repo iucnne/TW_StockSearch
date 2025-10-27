@@ -1,0 +1,167 @@
+{% extends "aside.html" %}
+
+{% load static %}
+
+{% block title %}歷史｜台股資訊查詢系統{% endblock %}
+
+{% block favicon_url %}{% static 'images/icon_history.png' %}{% endblock %}
+
+{% block nav_history_btn_classes %}btn-secondary disabled{% endblock %}
+
+{% block sidebar %}
+    <h1 class="fw-bold text-white mb-3">查詢台股歷史資訊</h1>
+    <div class="alert alert-info">
+        <span>僅提供十檔股票的歷史資訊，請直接點選。</span>
+    </div>
+    <div id="search-buttons">
+        {% for available_stock in available_stocks %}
+            <button type="button" class="search-button btn btn-outline-light mb-3"
+                    data-stock-sid="{{ available_stock.code }}"
+                    data-stock-name="{{ available_stock.name }}">
+                {{ available_stock.name }} ({{ available_stock.code }})
+            </button>
+        {% endfor %}
+    </div>
+{% endblock %}
+
+{% block content %}
+    <div class="row h-100">
+        <div id="price-chart-container" class="col-12 col-xl-6 mb-5 mb-xl-0"></div>
+        <div id="kd-chart-container" class="col-12 col-xl-6"></div>
+    </div>
+{% endblock %}
+
+{% block head_extra_js %}
+    <script src="{% static 'js/highstock.js' %}"></script>
+    <script src="{% static 'js/highstock-exporting.js' %}"></script>
+    <script src="{% static 'js/highstock-accessibility.js' %}"></script>
+{% endblock %}
+
+{% block body_extra_js %}
+    <script>
+        $(document).ready(function () {
+            const get_all_buttons = () => $('#search-buttons .search-button');
+            const get_available_buttons = () => get_all_buttons().filter('.btn-outline-light');
+            const get_selected_buttons = () => get_all_buttons().filter('.disabled');
+
+            const toggle_button_state = (button) => {
+                $(button).toggleClass('btn-outline-light');
+                $(button).toggleClass('btn-light');
+                $(button).toggleClass('disabled');
+            };
+
+            const calculate_kd = (data) => {
+                let period = 14;
+                let k_values = [];
+                let d_values = [];
+                let k = 50;
+                let d = 50;
+
+                for (let i = period - 1; i < data.length; i++) {
+                    let low = data.slice(i - period + 1, i + 1).reduce((min, p) => p.low < min ? p.low : min, data[i].low);
+                    let high = data.slice(i - period + 1, i + 1).reduce((max, p) => p.high > max ? p.high : max, data[i].high);
+                    let close = data[i].close;
+
+                    let rsv = ((close - low) / (high - low)) * 100;
+
+                    k = (2 / 3) * k + (1 / 3) * rsv;
+                    d = (2 / 3) * d + (1 / 3) * k;
+
+                    k_values.push([new Date(data[i].date).getTime(), k]);
+                    d_values.push([new Date(data[i].date).getTime(), d]);
+                }
+
+                return {k: k_values, d: d_values}
+            };
+
+            get_available_buttons().on('click', function () {
+                get_selected_buttons().each(function () {
+                    toggle_button_state($(this));
+                });
+
+                toggle_button_state($(this));
+
+                const stock_name = $(this).text()
+
+                $.getJSON(`/api/history/${$(this).data('stock-sid')}`)
+                    .done((data) => {
+                        const kd = calculate_kd(data);
+
+                        Highcharts.stockChart('price-chart-container', {
+                            rangeSelector: {
+                                selected: 1,
+                                inputStyle: {
+                                    color: '#0dcaf0',
+                                },
+                            },
+                            title: {
+                                text: '價格走勢圖',
+                            },
+                            series: [{
+                                type: 'candlestick',
+                                name: '價格走勢',
+                                data: data.map(item => [
+                                    new Date(item.date).getTime(),
+                                    item.open,
+                                    item.high,
+                                    item.low,
+                                    item.close,
+                                ]),
+                                tooltip: {
+                                    valueDecimals: 2,
+                                    xDateFormat: '%Y-%m-%d (%A)',
+                                    pointFormatter: function () {
+                                        return `
+                                            <b>${stock_name}</b><br/>
+                                            開盤價: ${this.open.toFixed(2)}<br/>
+                                            最高價: ${this.high.toFixed(2)}<br/>
+                                            最低價: ${this.low.toFixed(2)}<br/>
+                                            收盤價: ${this.close.toFixed(2)}<br/>
+                                        `;
+                                    },
+                                },
+                                color: '#dc3545',
+                                upColor: '#198754',
+                            }],
+                            credits: {
+                                enabled: false,
+                            },
+                        });
+
+                        Highcharts.stockChart('kd-chart-container', {
+                            rangeSelector: {
+                                selected: 1,
+                                inputStyle: {
+                                    color: '#0dcaf0'
+                                },
+                            },
+                            title: {
+                                text: 'KD 線圖',
+                            },
+                            series: [{
+                                name: 'K 線',
+                                data: kd.k,
+                                color: '#0d6efd',
+                                tooltip: {valueDecimals: 2}
+                            }, {
+                                name: 'D 線',
+                                data: kd.d,
+                                color: '#ffc107',
+                                tooltip: {valueDecimals: 2}
+                            }],
+                            tooltip: {
+                                valueDecimals: 2,
+                                xDateFormat: '%Y-%m-%d (%A)',
+                            },
+                            credits: {
+                                enabled: false
+                            },
+                        });
+                    })
+                    .fail((jqxhr, text_status, error) => {
+                        console.error('Error:', text_status, error);
+                    });
+            });
+        });
+    </script>
+{% endblock %}

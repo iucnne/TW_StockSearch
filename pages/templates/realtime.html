@@ -1,0 +1,148 @@
+{% extends "aside.html" %}
+
+{% load static %}
+
+{% block title %}即時｜台股資訊查詢系統{% endblock %}
+
+{% block favicon_url %}{% static 'images/icon_realtime.png' %}{% endblock %}
+
+{% block nav_realtime_btn_classes %}btn-secondary disabled{% endblock %}
+
+{% block sidebar %}
+    <h1 class="fw-bold text-white mb-3">查詢台股即時資訊</h1>
+    <div class="alert alert-info">
+        <div class="mb-3"><span>請點選按鈕並輸入股票代號或名稱的關鍵字，將自動匹配可查詢之項目。</span></div>
+        <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#search-modal">
+            查詢股票
+        </button>
+    </div>
+
+    {% for key, name in stock_meta_keys.time.items %}
+        <div class="alert alert-info">
+            <span>{{ name }}：</span><span class="stock-meta-time" data-stock-meta="{{ key }}"></span>
+        </div>
+    {% endfor %}
+
+    <div class="card border-light mb-3">
+        <div class="card-header">當前瀏覽</div>
+        <div class="card-body">
+            {% for key, name in stock_meta_keys.info.items %}
+                <h5 class="card-title fw-bold">{{ name }}</h5>
+                <p class="card-text stock-meta-info" data-stock-meta="{{ key }}">...</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div id="search-modal" class="modal fade" tabindex="-1" aria-labelledby="search-modal-label" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-scrollable">
+            <div class="modal-content bg-secondary">
+                <div class="modal-header">
+                    <h5 class="modal-title text-white" id="search-modal-label">查詢股票</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                            aria-label="close"></button>
+                </div>
+                <div class="modal-body">
+                    <label id="search-keyword" class="input-group mb-3">
+                        <input type="text" class="form-control" placeholder="請輸入關鍵字...">
+                    </label>
+                    <div id="search-buttons">
+                        {% for available_stock in available_stocks %}
+                            <button type="button" class="search-button btn btn-outline-light mb-3"
+                                    style="display: none;"
+                                    data-stock-sid="{{ available_stock.code }}"
+                                    data-stock-name="{{ available_stock.name }}">
+                                {{ available_stock.name }} ({{ available_stock.code }})
+                            </button>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block content %}
+    <div class="row">
+        {% for key, name in stock_meta_keys.state.items %}
+            <div class="col-sm-6 mb-3">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title fw-bold">{{ name }}</h5>
+                        <p class="card-text stock-meta-state" data-stock-meta="{{ key }}">...</p>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% endblock %}
+
+{% block body_extra_js %}
+    <script>
+        $(document).ready(function () {
+            const get_all_buttons = () => $('#search-buttons .search-button');
+            const get_available_buttons = () => get_all_buttons().filter('.btn-outline-light');
+            const get_selected_buttons = () => get_all_buttons().filter('.disabled');
+
+            const toggle_button_state = (button) => {
+                $(button).toggleClass('btn-outline-light');
+                $(button).toggleClass('btn-light');
+                $(button).toggleClass('disabled');
+            };
+
+            const update_stock_info = (stock_sid) => {
+                $.getJSON(`/api/realtime/${stock_sid}`)
+                    .done((data) => {
+                        Object.keys(data).forEach(main_key => {
+                            Object.keys(data[main_key]).forEach(sub_key => {
+                                $(`.stock-meta-${main_key}[data-stock-meta="${sub_key}"]`).text(data[main_key][sub_key]);
+                            });
+                        });
+                    })
+                    .fail((jqxhr, text_status, error) => {
+                        if (jqxhr.status === 502) {
+                            clearInterval(update_interval);
+                            alert(`暫時無法取得 ${stock_sid} 內容，請稍後再試。`);
+                        } else {
+                            console.error('Error:', text_status, error);
+                        }
+                    });
+            };
+
+            let update_interval;
+
+            $('#search-keyword input').on('input', function () {
+                const query = $(this).val().toLowerCase();
+
+                if (query === '') {
+                    get_all_buttons().hide();
+                } else {
+                    get_all_buttons().each(function () {
+                        $(this).text().toLowerCase().includes(query) ? $(this).show() : $(this).hide();
+                    });
+                }
+
+                get_selected_buttons().show();
+            });
+
+            get_available_buttons().on('click', function () {
+                get_selected_buttons().each(function () {
+                    toggle_button_state($(this));
+                });
+
+                toggle_button_state($(this));
+
+                const stock_sid = $(this).data('stock-sid');
+
+                update_stock_info(stock_sid);
+
+                if (update_interval) {
+                    clearInterval(update_interval);
+                }
+
+                update_interval = setInterval(() => update_stock_info(stock_sid), 5000);
+
+                $('#search-modal').modal('hide');
+            });
+        });
+    </script>
+{% endblock %}

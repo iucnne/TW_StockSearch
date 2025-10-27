@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% load static %}
+
+{% block title %}首頁｜台股資訊查詢系統{% endblock %}
+
+{% block favicon_url %}{% static 'images/icon_home.png' %}{% endblock %}
+
+{% block nav_home_btn_classes %}btn-secondary disabled{% endblock %}
+
+{% block middle %}
+    <div class="container-fluid vh-100">
+        <div class="row justify-content-between align-items-center min-vh-100 p-5"
+             style="background-image: url('{% static "images/bg-home.jpg" %}'); background-size: cover; background-position: center; background-attachment: fixed;">
+            <div class="col-12 col-xl-4 mb-3">
+                <div class="card text-white bg-dark">
+                    <div class="card-header">專案</div>
+                    <div class="card-body">
+                        <h1 class="fw-bold fs-1 text-white mb-3">程式語言期末專案</h1>
+                        <table class="table text-white ">
+                            <thead>
+                            <tr>
+                                <th scope="col">#</th>
+                                <th scope="col">學號</th>
+                                <th scope="col">姓名</th>
+                                <th scope="col">分工</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr>
+                                <th scope="row">組長</th>
+                                <td>B1143037</td>
+                                <td>郭晏嘉</td>
+                                <td>系統開發、介面設計</td>
+                            </tr>
+                            <tr>
+                                <th scope="row">組員</th>
+                                <td>B1143008</td>
+                                <td>張亦堯</td>
+                                <td>系統部屬、模組測試</td>
+                            </tr>
+                            <tr>
+                                <th scope="row">組員</th>
+                                <td>B1143002</td>
+                                <td>陳孟澤</td>
+                                <td>系統測試、模組驗證</td>
+                            </tr>
+                            <tr>
+                                <th scope="row">組員</th>
+                                <td>B1143045</td>
+                                <td>林煒峰</td>
+                                <td>系統測試、資料驗證</td>
+                            </tr>
+                            <tr>
+                                <th scope="row">組員</th>
+                                <td>B1143001</td>
+                                <td>周閩守</td>
+                                <td>系統測試、文書作業</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-xl-4 mb-3">
+                <div class="card text-white bg-dark">
+                    <div class="card-header">概述</div>
+                    <div class="card-body">
+                        <table class="table text-white ">
+                            <thead>
+                            <tr>
+                                <th scope="col">項目</th>
+                                <th scope="col">說明</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr>
+                                <th scope="row">開發工具</th>
+                                <td>VS Code, PyCharm, Git, Postman, Conda, Pip, Yarn</td>
+                            </tr>
+                            <tr>
+                                <th scope="row">使用模組</th>
+                                <td>Django, twstock, Bootstrap, jQuery, Highcharts</td>
+                            </tr>
+                            <tr>
+                                <th scope="row">系統版本</th>
+                                <td>Python=3.11.9</td>
+                            </tr>
+                            <tr>
+                                <th scope="row">專案特色</th>
+                                <td>後端與 twstock 模組串接，</br>
+                                    並利用 Django REST framework 撰寫我們自己的 API。</br>
+                                    讓前端可以透過 Ajax 請求，</br>
+                                    將資料即時地動態更新在畫面上。</br>
+                                    同時支持 RWD、資料庫自動更新。
+                                </td>
+                            </tr>
+                            <tr>
+                                <th scope="row">API URLs</th>
+                                <td>/api/realtime/&lt;str:stock_sid&gt;</br>
+                                    /api/history/&lt;str:stock_sid&gt;
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

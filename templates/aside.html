@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block middle %}
+    <div class="container-fluid">
+        <div class="row min-view-height">
+            <aside id="sidebar" class="col-12 col-xl-3 p-5 bg-secondary">
+                {% block sidebar %}{% endblock %}
+            </aside>
+            <main id="content" class="col-12 col-xl-9 p-5">
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+{% endblock %}
